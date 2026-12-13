@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efe4">
+  <title>稍后阅读</title>
+  <style>
+:root {
+  --bg: #f3efe4;
+  --card: #fffdf8;
+  --ink: #1f1a14;
+  --muted: #5e564c;
+  --line: #e3d9c8;
+  --green: #1f6b56;
+  --green-ink: #145443;
+  --green-soft: #e5f2ec;
+  --sand: #efe8da;
+  --amber: #f8f1e4;
+  --amber-ink: #6b4e16;
+  --unread: #b8431f;
+  --danger: #9f2d2d;
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; }
+a { color: var(--green-ink); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.wrap { width: min(48rem, calc(100% - 1.5rem)); margin: 0 auto; }
+header.top { position: sticky; top: 0; z-index: 5; background: rgba(243, 239, 228, 0.96); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.8rem 0; }
+.brand { text-decoration: none; color: inherit; }
+.brand strong { display: block; font-family: var(--serif); font-size: 1.35rem; line-height: 1.1; }
+.brand span { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.75rem; }
+.banner, .syncbar p { font-size: 0.8rem; line-height: 1.45; }
+.banner { margin: 0; background: var(--amber); color: var(--amber-ink); text-align: center; padding: 0.5rem 0.8rem; }
+.syncbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem 0; }
+.syncbar p { margin: 0; flex: 1; min-width: 10rem; }
+main { padding: 0.4rem 0 4rem; }
+.stack { display: grid; gap: 0.75rem; }
+.card { background: var(--card); border-radius: 1rem; box-shadow: 0 0 0 1px rgba(31, 26, 20, 0.08); padding: 1rem; }
+h1, h2 { font-family: var(--serif); margin: 0; }
+h1 { font-size: 1.45rem; }
+h2 { font-size: 1.2rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.muted { color: var(--muted); }
+.small { font-size: 0.875rem; }
+.tiny { font-size: 0.75rem; }
+.btn, .linkish {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
+  padding: 0.45rem 0.9rem; border-radius: 0.75rem; border: 1px solid transparent;
+  background: var(--green); color: #f7f3ea; text-decoration: none;
+}
+.btn.secondary, .linkish.secondary { background: var(--card); color: var(--ink); border-color: var(--line); }
+.btn.danger { background: #f8e8e8; color: var(--danger); }
+.btn.chip.on { background: var(--green); color: #f7f3ea; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.actions .btn { flex: 1; }
+input[type="text"], input[type="password"], input[type="search"], textarea {
+  width: 100%; border: 1px solid #d9cdb8; background: var(--bg); border-radius: 0.75rem;
+  padding: 0.75rem 0.85rem; min-height: 2.75rem; font-size: 16px;
+}
+textarea { min-height: 7rem; resize: vertical; }
+.chips { display: flex; gap: 0.45rem; overflow-x: auto; }
+.item { display: flex; flex-direction: column; gap: 0.75rem; }
+.item h3 { margin: 0; font-size: 1.05rem; }
+.item.read h3 { color: var(--muted); }
+.titlelink { color: inherit; text-decoration: none; }
+.dot { width: 0.5rem; height: 0.5rem; border-radius: 99px; background: var(--unread); display: inline-block; margin-right: 0.35rem; }
+.tag { background: var(--sand); border: 0; border-radius: 999px; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.quote { margin: 0; border-left: 3px solid var(--green); padding-left: 0.8rem; }
+.prose { font-family: var(--serif); font-size: 1.05rem; line-height: 1.85; }
+.prose h1, .prose h2, .prose h3 { font-family: var(--serif); }
+.mark { display: inline-flex; align-items: center; height: 1.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.75rem; background: #f3ead6; color: var(--amber-ink); }
+.mark.demo { background: #e7eef8; color: #1e3a5f; }
+.notice { background: var(--green-soft); color: var(--green-ink); border-radius: 0.8rem; padding: 0.7rem 0.8rem; }
+.warn { background: #f8e6e1; color: #7a341f; border-radius: 0.8rem; padding: 0.7rem 0.8rem; }
+.break { overflow-wrap: anywhere; }
+.group-label { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.spinner { width: 0.85rem; height: 0.85rem; border: 2px solid var(--line); border-top-color: var(--green); border-radius: 50%; display: inline-block; margin-right: 0.35rem; animation: spin 0.8s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#sync-panel[hidden] { display: none; }
+input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#/">
+        <strong>稍后阅读</strong>
+        <span>工作标题 · 产品名待定</span>
+      </a>
+    </div>
+    <p class="banner">这是给你自己用的轻量同步页。数据先留在这台手机里，再写进你自己的私密 GitHub Gist，不是我们的账号。</p>
+  </header>
+  <div class="wrap syncbar">
+    <p id="sync-status">未连接 GitHub Gist</p>
+    <button type="button" id="sync-now" class="btn secondary">立即同步</button>
+    <button type="button" id="sync-toggle" class="btn secondary">同步设置</button>
+  </div>
+  <section class="wrap card stack" id="sync-panel">
+    <h2>GitHub Gist 同步</h2>
+    <p class="small muted">在电脑扩展里用的同一个 Token 粘到这里。Gist ID 可以留空，会自动找到名为 shaohou-yuedu-data.json 的私密 Gist。Token 只存在这台手机，不会写进 Gist。</p>
+    <p class="small"><a href="https://github.com/settings/tokens/new?scopes=gist&description=shaohou-yuedu" target="_blank" rel="noopener noreferrer">生成 GitHub Token（只需 gist 权限）</a></p>
+    <label for="github-token">GitHub Token</label>
+    <input id="github-token" type="password" autocomplete="off" placeholder="ghp_…">
+    <label for="gist-id">Gist ID（可留空）</label>
+    <input id="gist-id" type="text" autocomplete="off" placeholder="留空即可">
+    <div class="actions">
+      <button type="button" id="sync-connect" class="btn">连接并同步</button>
+      <button type="button" id="sync-disconnect" class="btn secondary">断开并清除 Token</button>
+    </div>
+    <p id="sync-gist" class="tiny muted"></p>
+  </section>
+  <main class="wrap" id="app"></main>
+  <script>
+(function (root) {
+  function hostOf(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./i, "")
+    } catch (error) {
+      return url
+    }
+  }
+
+  function normalizeUrl(raw) {
+    let url
+    try {
+      url = new URL(String(raw || "").trim())
+    } catch (error) {
+      return null
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null
+    url.hash = ""
+    url.hostname = url.hostname.toLowerCase()
+    if (url.pathname !== "/" && url.pathname.endsWith("/")) {
+      url.pathname = url.pathname.replace(/\/+$/, "")
+    }
+    const href = url.href
+    return { url: href, dedupeKey: href, host: hostOf(href) }
+  }
+
+  function isRestricted(raw) {
+    if (!raw) return true
+    const value = String(raw)
+    if (/^(chrome|edge|about|devtools|chrome-extension|edge-extension|view-source):/i.test(value)) return true
+    let url
+    try {
+      url = new URL(value)
+    } catch (error) {
+      return true
+    }
+    const host = url.hostname.toLowerCase()
+    if (host === "chromewebstore.google.com" || host === "chrome.google.com") return true
+    if (host === "microsoftedge.microsoft.com" && url.pathname.toLowerCase().indexOf("/addons") === 0) return true
+    return false
+  }
+
+  function newId() {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID()
+    return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2)
+  }
+
+  function emptySnapshot(error) {
+    return { status: "failed", blocks: [], excerpt: "", error: error || "没有可读正文。", notice: "" }
+  }
+
+  function createItem(input) {
+    const now = input.now || new Date().toISOString()
+    const normalized = normalizeUrl(input.url)
+    const url = normalized ? normalized.url : String(input.url || "")
+    const quote = cleanQuote(input.quote)
+    return {
+      id: input.id || newId(),
+      url: url,
+      dedupeKey: normalized ? normalized.dedupeKey : url,
+      title: String(input.title || (normalized ? normalized.host : "未命名")).slice(0, 180),
+      titleSource: input.titleSource || "fetched",
+      notes: "",
+      tags: [],
+      read: false,
+      quotes: quote ? [quote] : [],
+      source: input.source || "page",
+      snapshot: input.snapshot || emptySnapshot("没有快照。"),
+      createdAt: now,
+      updatedAt: now
+    }
+  }
+
+  function cleanQuote(quote) {
+    const text = String(quote || "").replace(/\s+/g, " ").trim()
+    return text ? text.slice(0, 5000) : ""
+  }
+
+  function sortItems(items) {
+    return items.slice().sort(function (a, b) {
+      if (a.read !== b.read) return a.read ? 1 : -1
+      return String(b.createdAt).localeCompare(String(a.createdAt))
+    })
+  }
+
+  function mergeSave(existing, incoming) {
+    if (!existing) return { item: incoming, duplicate: false }
+    const quotes = existing.quotes.slice()
+    incoming.quotes.forEach(function (quote) {
+      if (quote && quotes.indexOf(quote) === -1) quotes.push(quote)
+    })
+    const snapshot = incoming.snapshot && incoming.snapshot.status === "ok" ? incoming.snapshot : existing.snapshot
+    const keepManual = existing.titleSource === "manual"
+    return {
+      duplicate: true,
+      item: {
+        id: existing.id,
+        url: existing.url,
+        dedupeKey: existing.dedupeKey,
+        title: keepManual ? existing.title : incoming.title || existing.title,
+        titleSource: keepManual ? "manual" : incoming.titleSource || existing.titleSource,
+        notes: existing.notes,
+        tags: existing.tags,
+        read: existing.read,
+        quotes: quotes.slice(0, 20),
+        source: incoming.source || existing.source,
+        snapshot: snapshot,
+        createdAt: existing.createdAt,
+        updatedAt: incoming.updatedAt || new Date().toISOString()
+      }
+    }
+  }
+
+  function upsert(items, incoming) {
+    const index = items.findIndex(function (item) { return item.dedupeKey === incoming.dedupeKey })
+    const merged = mergeSave(index === -1 ? null : items[index], incoming)
+    const next = items.slice()
+    if (index === -1) next.unshift(merged.item)
+    else next[index] = merged.item
+    return { items: next, duplicate: merged.duplicate, item: merged.item }
+  }
+
+  function sanitizeImported(raw) {
+    if (!raw || typeof raw !== "object") return null
+    const normalized = normalizeUrl(raw.url)
+    if (!normalized) return null
+    const quotes = Array.isArray(raw.quotes) ? raw.quotes.map(cleanQuote).filter(Boolean).slice(0, 20) : []
+    const tags = Array.isArray(raw.tags)
+      ? raw.tags.map(function (tag) { return String(tag || "").trim().slice(0, 20) }).filter(Boolean).slice(0, 12)
+      : []
+    const snapshot = raw.snapshot && typeof raw.snapshot === "object" ? raw.snapshot : emptySnapshot("导入的条目没有快照。")
+    const blocks = Array.isArray(snapshot.blocks)
+      ? snapshot.blocks
+          .filter(function (block) { return block && block.text })
+          .slice(0, 80)
+          .map(function (block) {
+            return { tag: /^h[1-3]$/.test(block.tag) ? block.tag : "p", text: String(block.text).slice(0, 2000) }
+          })
+      : []
+    return {
+      id: typeof raw.id === "string" && raw.id ? raw.id : newId(),
+      url: normalized.url,
+      dedupeKey: normalized.dedupeKey,
+      title: String(raw.title || normalized.host).slice(0, 180),
+      titleSource: raw.titleSource === "manual" ? "manual" : "fetched",
+      notes: String(raw.notes || "").slice(0, 5000),
+      tags: tags,
+      read: Boolean(raw.read),
+      quotes: quotes,
+      source: raw.source || "import",
+      snapshot: {
+        status: snapshot.status === "ok" && blocks.length ? "ok" : snapshot.status === "skipped" ? "skipped" : blocks.length ? "ok" : "failed",
+        blocks: blocks,
+        excerpt: String(snapshot.excerpt || "").slice(0, 180),
+        error: blocks.length ? "" : String(snapshot.error || "没有可读正文。"),
+        notice: String(snapshot.notice || "")
+      },
+      createdAt: raw.createdAt || new Date().toISOString(),
+      updatedAt: raw.updatedAt || new Date().toISOString()
+    }
+  }
+
+  const api = {
+    hostOf: hostOf,
+    normalizeUrl: normalizeUrl,
+    isRestricted: isRestricted,
+    newId: newId,
+    createItem: createItem,
+    sortItems: sortItems,
+    mergeSave: mergeSave,
+    upsert: upsert,
+    sanitizeImported: sanitizeImported,
+    emptySnapshot: emptySnapshot
+  }
+  root.Shaohou = api
+  if (typeof module !== "undefined" && module.exports) module.exports = api
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+;
+(function (root) {
+  var FILE_NAME = "shaohou-yuedu-data.json"
+  var SCHEMA = 1
+  var SECRET_KEYS = { token: 1, githubToken: 1, accessToken: 1, syncToken: 1, authorization: 1, Authorization: 1 }
+
+  function timeOf(value) {
+    var time = Date.parse(value || "")
+    return Number.isNaN(time) ? 0 : time
+  }
+
+  function blankState() {
+    return { schema: SCHEMA, items: [], deletedIds: {} }
+  }
+
+  function urlKey(item) {
+    if (!item) return ""
+    if (item.dedupeKey) return item.dedupeKey
+    if (root.Shaohou && item.url) {
+      var parsed = root.Shaohou.normalizeUrl(item.url)
+      if (parsed) return parsed.dedupeKey
+    }
+    return String(item.url || item.id || "")
+  }
+
+  function scrub(value, token) {
+    if (Array.isArray(value)) return value.map(function (entry) { return scrub(entry, token) })
+    if (!value || typeof value !== "object") {
+      if (typeof value === "string" && token && value.indexOf(token) !== -1) return value.split(token).join("")
+      return value
+    }
+    var copy = {}
+    Object.keys(value).forEach(function (key) {
+      if (SECRET_KEYS[key]) return
+      copy[key] = scrub(value[key], token)
+    })
+    return copy
+  }
+
+  function serializeState(state, token) {
+    var clean = scrub(state || blankState(), token)
+    return JSON.stringify({
+      schema: SCHEMA,
+      items: Array.isArray(clean.items) ? clean.items : [],
+      deletedIds: clean.deletedIds && typeof clean.deletedIds === "object" ? clean.deletedIds : {}
+    })
+  }
+
+  function parseState(text) {
+    var data = JSON.parse(text)
+    var deleted = {}
+    var source = data && data.deletedIds && typeof data.deletedIds === "object" ? data.deletedIds : {}
+    Object.keys(source).forEach(function (id) {
+      if (typeof source[id] === "string" && source[id]) deleted[id] = source[id]
+    })
+    return {
+      schema: SCHEMA,
+      items: Array.isArray(data && data.items) ? data.items.filter(function (item) { return item && item.id }) : [],
+      deletedIds: deleted
+    }
+  }
+
+  function mergeDeleted(maps) {
+    var deleted = {}
+    maps.forEach(function (map) {
+      if (!map) return
+      Object.keys(map).forEach(function (id) {
+        var at = map[id]
+        if (typeof at !== "string" || !at) return
+        if (!deleted[id] || timeOf(at) > timeOf(deleted[id])) deleted[id] = at
+      })
+    })
+    return deleted
+  }
+
+  function mergeStates(local, remote) {
+    var left = local || blankState()
+    var right = remote || blankState()
+    var deleted = mergeDeleted([left.deletedIds, right.deletedIds])
+    var byId = {}
+
+    function consider(item) {
+      if (!item || !item.id) return
+      var current = byId[item.id]
+      if (!current || timeOf(item.updatedAt) > timeOf(current.updatedAt)) byId[item.id] = item
+    }
+    ;(left.items || []).forEach(consider)
+    ;(right.items || []).forEach(consider)
+
+    var byUrl = {}
+    Object.keys(byId).forEach(function (id) {
+      var item = byId[id]
+      var key = urlKey(item)
+      var current = byUrl[key]
+      if (!current) {
+        byUrl[key] = item
+        return
+      }
+      if (timeOf(item.updatedAt) > timeOf(current.updatedAt)) {
+        if (!deleted[current.id] || timeOf(item.updatedAt) > timeOf(deleted[current.id])) deleted[current.id] = item.updatedAt
+        byUrl[key] = item
+      } else if (!deleted[item.id] || timeOf(current.updatedAt) > timeOf(deleted[item.id])) {
+        deleted[item.id] = current.updatedAt
+      }
+    })
+
+    var items = []
+    Object.keys(byUrl).forEach(function (key) {
+      var item = byUrl[key]
+      if (deleted[item.id] && timeOf(deleted[item.id]) > timeOf(item.updatedAt)) return
+      items.push(JSON.parse(JSON.stringify(item)))
+    })
+    items.sort(function (a, b) { return timeOf(b.updatedAt) - timeOf(a.updatedAt) })
+    return { schema: SCHEMA, items: items, deletedIds: deleted }
+  }
+
+  function explainStatus(status) {
+    if (status === 401) return "Token 无效或已过期。请重新生成一个只含 gist 权限的 Token。"
+    if (status === 404) return "找不到这个 Gist。请检查 ID，或留空让它重新查找。"
+    if (status === 403) return "GitHub 拒绝了这次请求。可能是权限不够，或调用次数用完。"
+    return "同步失败（HTTP " + status + "）。本地条目还在。"
+  }
+
+  function request(fetchImpl, token, path, options) {
+    var settings = options || {}
+    var headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "shaohou-yuedu"
+    }
+    if (settings.body) headers["Content-Type"] = "application/json"
+    return Promise.resolve().then(function () {
+      return fetchImpl("https://api.github.com" + path, {
+        method: settings.method || "GET",
+        headers: headers,
+        body: settings.body ? JSON.stringify(settings.body) : undefined
+      })
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var body = null
+        if (text) {
+          try { body = JSON.parse(text) } catch (error) { body = { message: text } }
+        }
+        if (!response.ok) {
+          var failure = new Error(explainStatus(response.status))
+          failure.status = response.status
+          throw failure
+        }
+        return body
+      })
+    }, function () {
+      var failure = new Error("网络不通。本地条目还在，稍后可以再同步。")
+      failure.status = 0
+      throw failure
+    })
+  }
+
+  function readDocument(fetchImpl, token, gist) {
+    var file = gist && gist.files ? gist.files[FILE_NAME] : null
+    if (!file) return Promise.resolve(null)
+    if (typeof file.content === "string" && !file.truncated) return Promise.resolve(parseState(file.content))
+    if (!file.raw_url) return Promise.resolve(file.content ? parseState(file.content) : null)
+    return fetchImpl(file.raw_url, {
+      headers: { Authorization: "Bearer " + token, "User-Agent": "shaohou-yuedu" }
+    }).then(function (response) {
+      if (!response.ok) {
+        var failure = new Error(explainStatus(response.status))
+        failure.status = response.status
+        throw failure
+      }
+      return response.text().then(parseState)
+    })
+  }
+
+  function listGists(fetchImpl, token) {
+    var found = []
+    function page(number) {
+      return request(fetchImpl, token, "/gists?per_page=100&page=" + number).then(function (list) {
+        if (!Array.isArray(list) || !list.length) return found
+        found = found.concat(list)
+        if (list.length < 100 || number >= 5) return found
+        return page(number + 1)
+      })
+    }
+    return page(1)
+  }
+
+  function createGist(fetchImpl, token, state) {
+    var body = { description: "稍后阅读", public: false, files: {} }
+    body.files[FILE_NAME] = { content: serializeState(state || blankState(), token) }
+    return request(fetchImpl, token, "/gists", { method: "POST", body: body })
+  }
+
+  function discoverOrCreate(fetchImpl, token, gistId, localState) {
+    if (gistId) {
+      return request(fetchImpl, token, "/gists/" + encodeURIComponent(gistId)).then(function (gist) {
+        return readDocument(fetchImpl, token, gist).then(function (document) {
+          return { id: gist.id, created: false, document: document || blankState() }
+        })
+      })
+    }
+    return listGists(fetchImpl, token).then(function (list) {
+      var matches = list.filter(function (gist) { return gist.files && gist.files[FILE_NAME] })
+      matches.sort(function (a, b) { return timeOf(b.updated_at) - timeOf(a.updated_at) })
+      if (!matches.length) {
+        return createGist(fetchImpl, token, localState || blankState()).then(function (gist) {
+          return { id: gist.id, created: true, document: localState || blankState() }
+        })
+      }
+      return request(fetchImpl, token, "/gists/" + encodeURIComponent(matches[0].id)).then(function (gist) {
+        return readDocument(fetchImpl, token, gist).then(function (document) {
+          return { id: gist.id, created: false, document: document || blankState() }
+        })
+      })
+    })
+  }
+
+  function pushState(fetchImpl, token, gistId, state) {
+    var body = { files: {} }
+    body.files[FILE_NAME] = { content: serializeState(state, token) }
+    return request(fetchImpl, token, "/gists/" + encodeURIComponent(gistId), { method: "PATCH", body: body }).then(function () {
+      return parseState(body.files[FILE_NAME].content)
+    })
+  }
+
+  function exportDocument(state) {
+    var clean = scrub(state || blankState(), "")
+    return {
+      product: "稍后阅读",
+      note: "导出只含条目，不含 GitHub Token。",
+      exportedAt: new Date().toISOString(),
+      schema: SCHEMA,
+      items: clean.items || [],
+      deletedIds: clean.deletedIds || {}
+    }
+  }
+
+  var api = {
+    FILE_NAME: FILE_NAME,
+    SCHEMA: SCHEMA,
+    blankState: blankState,
+    scrub: scrub,
+    serializeState: serializeState,
+    parseState: parseState,
+    mergeStates: mergeStates,
+    explainStatus: explainStatus,
+    discoverOrCreate: discoverOrCreate,
+    pushState: pushState,
+    exportDocument: exportDocument
+  }
+  root.ShaohouSync = api
+  if (typeof module !== "undefined" && module.exports) module.exports = api
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+;
+var state = {
+  items: [],
+  deletedIds: {},
+  query: "",
+  tag: null,
+  notice: "",
+  deleteId: null,
+  titleDraft: null,
+  notesDraft: null,
+  tagDraft: "",
+  saving: false
+}
+var KEYS = { token: "shaohou.githubToken", gist: "shaohou.gistId", items: "shaohou.items", deleted: "shaohou.deletedIds", meta: "shaohou.syncMeta" }
+var syncTimer = null
+
+function readJson(key, fallback) {
+  try {
+    var raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch (error) {
+    return fallback
+  }
+}
+
+function loadLocal() {
+  state.items = readJson(KEYS.items, [])
+  state.deletedIds = readJson(KEYS.deleted, {})
+  renderSync(readJson(KEYS.meta, {}))
+}
+
+function saveLocal() {
+  localStorage.setItem(KEYS.items, JSON.stringify(state.items))
+  localStorage.setItem(KEYS.deleted, JSON.stringify(state.deletedIds))
+}
+
+function token() { return localStorage.getItem(KEYS.token) || "" }
+function gistId() { return localStorage.getItem(KEYS.gist) || "" }
+
+function writeMeta(patch) {
+  var meta = Object.assign({ phase: "idle", lastSyncAt: "", error: "", gistId: gistId(), connected: Boolean(token() && gistId()) }, readJson(KEYS.meta, {}), patch)
+  localStorage.setItem(KEYS.meta, JSON.stringify(meta))
+  renderSync(meta)
+}
+
+function renderSync(meta) {
+  var node = document.getElementById("sync-status")
+  var gist = document.getElementById("sync-gist")
+  gist.textContent = meta.gistId ? "Gist ID：" + meta.gistId + "。电脑扩展里也可以粘贴同一个 Token，ID 留空即可。" : ""
+  if (meta.phase === "syncing") {
+    node.innerHTML = '<span class="spinner"></span>正在同步…'
+    return
+  }
+  if (meta.error) {
+    node.textContent = meta.error
+    return
+  }
+  if (!token() || !gistId()) {
+    node.textContent = "未连接 GitHub Gist"
+    return
+  }
+  node.textContent = meta.lastSyncAt ? "已同步 · " + formatWhen(meta.lastSyncAt) : "已连接，等待同步"
+}
+
+function scheduleSync() {
+  clearTimeout(syncTimer)
+  syncTimer = setTimeout(function () { syncNow() }, 2000)
+}
+
+function localState() {
+  return { items: state.items, deletedIds: state.deletedIds }
+}
+
+async function connectGist() {
+  var value = document.getElementById("github-token").value.trim()
+  var id = document.getElementById("gist-id").value.trim()
+  if (!value) {
+    writeMeta({ phase: "error", error: "请先粘贴 GitHub Token。" })
+    return
+  }
+  writeMeta({ phase: "syncing", error: "" })
+  try {
+    var found = await ShaohouSync.discoverOrCreate(fetch, value, id, localState())
+    localStorage.setItem(KEYS.token, value)
+    localStorage.setItem(KEYS.gist, found.id)
+    document.getElementById("github-token").value = ""
+    var merged = ShaohouSync.mergeStates(localState(), found.document)
+    state.items = merged.items
+    state.deletedIds = merged.deletedIds
+    saveLocal()
+    await ShaohouSync.pushState(fetch, value, found.id, localState())
+    writeMeta({ phase: "ok", error: "", lastSyncAt: new Date().toISOString(), gistId: found.id, connected: true })
+    state.notice = found.created ? "已新建私密 Gist，并完成同步。" : "已连上已有的 Gist。"
+    render()
+  } catch (error) {
+    writeMeta({ phase: "error", error: error && error.message ? error.message : "连接失败。" })
+  }
+}
+
+async function syncNow() {
+  if (!token() || !gistId()) {
+    writeMeta({ phase: "idle", error: "", connected: false })
+    return
+  }
+  writeMeta({ phase: "syncing", error: "", gistId: gistId(), connected: true })
+  try {
+    var remote = await ShaohouSync.discoverOrCreate(fetch, token(), gistId(), localState())
+    var merged = ShaohouSync.mergeStates(localState(), remote.document)
+    state.items = merged.items
+    state.deletedIds = merged.deletedIds
+    if (remote.id !== gistId()) localStorage.setItem(KEYS.gist, remote.id)
+    saveLocal()
+    await ShaohouSync.pushState(fetch, token(), remote.id, localState())
+    writeMeta({ phase: "ok", error: "", lastSyncAt: new Date().toISOString(), gistId: remote.id, connected: true })
+    render()
+  } catch (error) {
+    writeMeta({ phase: "error", error: error && error.message ? error.message : "同步失败。本地条目还在。", gistId: gistId(), connected: true })
+  }
+}
+
+function disconnect() {
+  localStorage.removeItem(KEYS.token)
+  localStorage.removeItem(KEYS.gist)
+  writeMeta({ phase: "idle", error: "", lastSyncAt: "", gistId: "", connected: false })
+  state.notice = "已断开。Token 已从这台手机清除，条目还在本地。"
+  render()
+}
+
+async function saveUrl(raw) {
+  var parsed = Shaohou.normalizeUrl(raw)
+  if (!parsed) {
+    state.notice = "看不懂这个地址。可以加上 https:// 再试。"
+    render()
+    return
+  }
+  state.saving = true
+  render()
+  var captured = await tryRead(parsed.url)
+  var created = Shaohou.createItem({
+    url: parsed.url,
+    title: captured.title || parsed.host,
+    titleSource: captured.title ? "fetched" : "placeholder",
+    source: "phone",
+    snapshot: captured.blocks.length
+      ? { status: "ok", blocks: captured.blocks, excerpt: captured.excerpt, error: "", notice: "可读文本，不是整页存档。" }
+      : Shaohou.emptySnapshot("手机浏览器读不到这个网页的正文（跨域限制）。已保存链接，标题可以改，并会同步回电脑。")
+  })
+  var saved = Shaohou.upsert(state.items, created)
+  state.items = saved.items
+  delete state.deletedIds[saved.item.id]
+  state.saving = false
+  state.notice = saved.duplicate ? "这条已经保存过，已更新并会同步。" : "已保存，并会同步到 Gist。"
+  saveLocal()
+  scheduleSync()
+  location.hash = "#/item/" + encodeURIComponent(saved.item.id)
+}
+
+async function tryRead(url) {
+  try {
+    var response = await fetch(url)
+    if (!response.ok) return { title: "", blocks: [], excerpt: "" }
+    var html = await response.text()
+    var doc = new DOMParser().parseFromString(html, "text/html")
+    var title = (doc.querySelector("title") && doc.querySelector("title").textContent || "").replace(/\s+/g, " ").trim()
+    var text = (doc.body && doc.body.textContent || "").replace(/\s+/g, " ").trim()
+    if (text.length < 40) return { title: title, blocks: [], excerpt: "" }
+    return { title: title, blocks: [{ tag: "p", text: text.slice(0, 4000) }], excerpt: text.slice(0, 180) }
+  } catch (error) {
+    return { title: "", blocks: [], excerpt: "" }
+  }
+}
+
+function route() {
+  var hash = decodeURIComponent((location.hash || "#/").replace(/^#/, "")) || "/"
+  var match = hash.match(/^\/item\/([^/]+)$/)
+  return match ? { name: "item", id: match[1] } : { name: "list" }
+}
+
+function render() {
+  var app = document.getElementById("app")
+  app.replaceChildren()
+  var view = route()
+  if (view.name === "item") renderItem(state.items.find(function (item) { return item.id === view.id }))
+  else renderList()
+}
+
+function renderList() {
+  var root = el("div", "stack")
+  if (state.notice) root.append(el("p", "notice", state.notice))
+  root.append(saveCard())
+  root.append(searchCard())
+  var visible = Shaohou.sortItems(state.items.filter(matches))
+  var unread = visible.filter(function (item) { return !item.read })
+  var read = visible.filter(function (item) { return item.read })
+  var heading = el("div", "row")
+  heading.append(el("h1", "", "全部条目"), el("p", "small muted", "未读 " + unread.length + " · 已读 " + read.length))
+  root.append(heading)
+  if (!state.items.length) {
+    var empty = el("section", "card stack")
+    empty.append(el("p", "", "还没有条目"), el("p", "small muted", "把电脑上的 Token 粘到上面同步，或在这里贴一条新链接。"))
+    root.append(empty)
+  }
+  if (state.items.length && !visible.length) root.append(el("p", "card small muted", "没有符合的条目。"))
+  ;[ ["未读", unread], ["已读", read] ].forEach(function (pair) {
+    if (!pair[1].length) return
+    var group = el("div", "stack")
+    group.append(el("h2", "group-label", pair[0] + " · " + pair[1].length))
+    pair[1].forEach(function (item) { group.append(card(item)) })
+    root.append(group)
+  })
+  document.getElementById("app").append(root)
+}
+
+function saveCard() {
+  var card = el("section", "card stack")
+  card.append(el("h2", "", "保存一条网页"))
+  var input = document.createElement("input")
+  input.id = "page-url"
+  input.type = "text"
+  input.placeholder = "https://example.com/article"
+  var button = el("button", "btn", state.saving ? "正在保存…" : "保存并同步")
+  button.type = "button"
+  button.disabled = state.saving
+  button.addEventListener("click", function () { saveUrl(input.value) })
+  card.append(input, button)
+  return card
+}
+
+function searchCard() {
+  var card = el("section", "card stack")
+  var row = el("div", "row")
+  row.append(el("span", "", "搜索"), el("span", "mark", "建议能力"))
+  var input = document.createElement("input")
+  input.type = "search"
+  input.value = state.query
+  input.placeholder = "标题、链接、笔记或选中文字"
+  input.addEventListener("input", function () { state.query = input.value; render() })
+  var chips = el("div", "chips")
+  chips.append(chip("全部", null))
+  var tags = []
+  state.items.forEach(function (item) { item.tags.forEach(function (tag) { if (tags.indexOf(tag) === -1) tags.push(tag) }) })
+  tags.forEach(function (tag) { chips.append(chip(tag, tag)) })
+  var tagRow = el("div", "row")
+  tagRow.append(el("span", "small muted", "按标签筛选"), el("span", "mark", "建议能力"))
+  card.append(row, input, tagRow, chips)
+  return card
+}
+
+function chip(label, tag) {
+  var button = el("button", "btn secondary chip" + (state.tag === tag ? " on" : ""), label)
+  button.type = "button"
+  button.addEventListener("click", function () { state.tag = tag; render() })
+  return button
+}
+
+function card(item) {
+  var article = el("article", "card item" + (item.read ? " read" : ""))
+  var link = document.createElement("a")
+  link.className = "titlelink"
+  link.href = "#/item/" + encodeURIComponent(item.id)
+  var title = document.createElement("h3")
+  if (!item.read) title.append(el("span", "dot"))
+  title.append(document.createTextNode(item.title))
+  link.append(title)
+  link.append(el("p", "tiny muted", Shaohou.hostOf(item.url) + " · " + formatWhen(item.createdAt) + " · " + snapshotLabel(item)))
+  var preview = (item.quotes && item.quotes[0]) || (item.snapshot && item.snapshot.excerpt)
+  if (preview) link.append(el("p", "small muted", preview))
+  var toggle = el("button", "btn secondary", item.read ? "标为未读" : "标为已读")
+  toggle.type = "button"
+  toggle.addEventListener("click", function () {
+    item.read = !item.read
+    item.updatedAt = new Date().toISOString()
+    state.notice = item.read ? "已标为已读。" : "已标为未读。"
+    saveLocal()
+    scheduleSync()
+    render()
+  })
+  article.append(link, toggle)
+  return article
+}
+
+function renderItem(item) {
+  var app = document.getElementById("app")
+  if (!item) {
+    app.append(el("section", "card stack"))
+    app.firstChild.append(el("h1", "", "找不到这条"), link("#/", "回列表"))
+    return
+  }
+  var root = el("div", "stack")
+  if (state.notice) root.append(el("p", "notice", state.notice))
+  root.append(link("#/", "← 返回列表"))
+  var title = document.createElement("input")
+  title.type = "text"
+  title.value = state.titleDraft === null ? item.title : state.titleDraft
+  title.addEventListener("input", function () { state.titleDraft = title.value })
+  title.addEventListener("blur", function () {
+    var next = title.value.trim()
+    if (next && next !== item.title) {
+      item.title = next.slice(0, 180)
+      item.titleSource = "manual"
+      item.updatedAt = new Date().toISOString()
+      saveLocal()
+      scheduleSync()
+    }
+    state.titleDraft = null
+  })
+  root.append(el("label", "small", "标题"), title)
+  root.append(el("p", "small muted", Shaohou.hostOf(item.url) + " · 保存于 " + formatWhen(item.createdAt)))
+  var original = document.createElement("a")
+  original.href = item.url
+  original.target = "_blank"
+  original.rel = "noopener noreferrer"
+  original.className = "small break"
+  original.textContent = item.url
+  root.append(original)
+  var actions = el("div", "actions")
+  var toggle = el("button", "btn", item.read ? "标为未读" : "标为已读")
+  toggle.type = "button"
+  toggle.addEventListener("click", function () {
+    item.read = !item.read
+    item.updatedAt = new Date().toISOString()
+    saveLocal()
+    scheduleSync()
+    render()
+  })
+  var open = document.createElement("a")
+  open.className = "linkish secondary"
+  open.href = item.url
+  open.target = "_blank"
+  open.rel = "noopener noreferrer"
+  open.textContent = "打开原网页"
+  var remove = el("button", "btn danger", "删除")
+  remove.type = "button"
+  remove.addEventListener("click", function () {
+    state.deletedIds[item.id] = new Date().toISOString()
+    state.items = state.items.filter(function (entry) { return entry.id !== item.id })
+    state.notice = "已删除，并会同步到其他设备。"
+    saveLocal()
+    scheduleSync()
+    location.hash = "#/"
+  })
+  actions.append(toggle, open, remove)
+  root.append(actions)
+  if (item.quotes && item.quotes.length) {
+    var quotes = el("section", "card stack")
+    quotes.append(el("h2", "", "选中的文字"))
+    item.quotes.forEach(function (quote) {
+      var block = document.createElement("blockquote")
+      block.className = "quote"
+      block.textContent = quote
+      quotes.append(block)
+    })
+    root.append(quotes)
+  }
+  root.append(snapshotCard(item), notesCard(item))
+  app.append(root)
+}
+
+function snapshotCard(item) {
+  var card = el("section", "card stack")
+  var row = el("div", "row")
+  row.append(el("h2", "", item.snapshot && item.snapshot.status === "ok" ? "保存的快照" : "这次没有可读快照"), el("span", "mark demo", "演示用"))
+  card.append(row)
+  if (item.snapshot && item.snapshot.status === "ok") {
+    card.append(el("p", "small muted", "正在看保存下来的可读正文，不是完整网页存档。"))
+    if (item.snapshot.notice) card.append(el("p", "small muted", item.snapshot.notice))
+    var prose = el("div", "prose")
+    ;(item.snapshot.blocks || []).forEach(function (block) {
+      var node = document.createElement(block.tag === "h1" || block.tag === "h2" || block.tag === "h3" ? block.tag : "p")
+      node.textContent = block.text
+      prose.append(node)
+    })
+    card.append(prose)
+  } else {
+    card.append(el("p", "", (item.snapshot && item.snapshot.error) || "没有拿到正文。"))
+  }
+  return card
+}
+
+function notesCard(item) {
+  var card = el("section", "card stack")
+  var row = el("div", "row")
+  row.append(el("h2", "", "笔记与标签"), el("span", "mark", "建议能力"))
+  var notes = document.createElement("textarea")
+  notes.value = state.notesDraft === null ? item.notes || "" : state.notesDraft
+  notes.addEventListener("input", function () { state.notesDraft = notes.value })
+  notes.addEventListener("blur", function () {
+    var next = notes.value.slice(0, 5000)
+    if (next !== item.notes) {
+      item.notes = next
+      item.updatedAt = new Date().toISOString()
+      saveLocal()
+      scheduleSync()
+    }
+    state.notesDraft = null
+  })
+  var tagInput = document.createElement("input")
+  tagInput.type = "text"
+  tagInput.placeholder = "输入标签后回车"
+  tagInput.value = state.tagDraft
+  tagInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      addTag(item, tagInput.value)
+    }
+  })
+  card.append(row, el("label", "small", "笔记"), notes, el("label", "small", "标签"), tagInput)
+  if (item.tags && item.tags.length) {
+    var tags = el("p", "tags")
+    item.tags.forEach(function (tag) {
+      var button = el("button", "tag", tag + " ×")
+      button.type = "button"
+      button.addEventListener("click", function () {
+        item.tags = item.tags.filter(function (current) { return current !== tag })
+        item.updatedAt = new Date().toISOString()
+        saveLocal()
+        scheduleSync()
+        render()
+      })
+      tags.append(button)
+    })
+    card.append(tags)
+  }
+  return card
+}
+
+function addTag(item, raw) {
+  var tag = String(raw || "").trim().slice(0, 20)
+  state.tagDraft = ""
+  if (!tag || item.tags.indexOf(tag) !== -1) return render()
+  item.tags = item.tags.concat(tag)
+  item.updatedAt = new Date().toISOString()
+  saveLocal()
+  scheduleSync()
+  render()
+}
+
+function matches(item) {
+  if (state.tag && (!item.tags || item.tags.indexOf(state.tag) === -1)) return false
+  var needle = state.query.trim().toLowerCase()
+  if (!needle) return true
+  return [item.title, item.url, item.notes, (item.quotes || []).join(" "), (item.tags || []).join(" "), item.snapshot && item.snapshot.excerpt || ""].join("\n").toLowerCase().indexOf(needle) !== -1
+}
+
+function snapshotLabel(item) {
+  if (!item.snapshot) return "无快照"
+  if (item.snapshot.status === "ok") return "快照已存"
+  if (item.snapshot.status === "skipped") return "未抓快照"
+  return "快照失败"
+}
+
+function formatWhen(iso) {
+  var date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  var time = date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })
+  if (date.toDateString() === new Date().toDateString()) return "今天 " + time
+  return date.toLocaleDateString("zh-CN", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })
+}
+
+function el(tag, className, text) {
+  var node = document.createElement(tag)
+  if (className) node.className = className
+  if (text) node.textContent = text
+  return node
+}
+
+function link(href, text) {
+  var node = document.createElement("a")
+  node.href = href
+  node.textContent = text
+  return node
+}
+
+document.getElementById("sync-toggle").addEventListener("click", function () {
+  var panel = document.getElementById("sync-panel")
+  panel.hidden = !panel.hidden
+})
+document.getElementById("sync-connect").addEventListener("click", connectGist)
+document.getElementById("sync-now").addEventListener("click", syncNow)
+document.getElementById("sync-disconnect").addEventListener("click", disconnect)
+window.addEventListener("hashchange", function () {
+  state.titleDraft = null
+  state.notesDraft = null
+  render()
+  window.scrollTo(0, 0)
+})
+loadLocal()
+render()
+if (token() && gistId()) syncNow()
+
+  </script>
+</body>
+</html>
