@@ -83,7 +83,13 @@ textarea { min-height: 7rem; resize: vertical; }
 .group-label { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .spinner { width: 0.85rem; height: 0.85rem; border: 2px solid var(--line); border-top-color: var(--green); border-radius: 50%; display: inline-block; margin-right: 0.35rem; animation: spin 0.8s linear infinite; vertical-align: -2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
-#sync-panel[hidden] { display: none; }
+#sync-panel[hidden], #shortcut-body[hidden], #share-banner[hidden] { display: none; }
+#share-banner.ok { background: var(--green-soft); color: var(--green-ink); }
+#share-banner.local, #share-banner.syncing { background: var(--amber); color: var(--amber-ink); }
+#share-banner.error { background: #f8e6e1; color: #7a341f; }
+.prefix { overflow-wrap: anywhere; background: var(--bg); border-radius: 0.75rem; padding: 0.75rem; margin: 0; font-size: 0.85rem; }
+#shortcut-panel ol { margin: 0; padding-left: 1.2rem; }
+#shortcut-panel li { margin: 0.35rem 0; }
 input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
   </style>
@@ -97,6 +103,7 @@ input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2p
       </a>
     </div>
     <p class="banner">这是给你自己用的轻量同步页。数据先留在这台手机里，再写进你自己的私密 GitHub Gist，不是我们的账号。</p>
+    <p id="share-banner" class="banner" hidden></p>
   </header>
   <div class="wrap syncbar">
     <p id="sync-status">未连接 GitHub Gist</p>
@@ -116,6 +123,19 @@ input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2p
       <button type="button" id="sync-disconnect" class="btn secondary">断开并清除 Token</button>
     </div>
     <p id="sync-gist" class="tiny muted"></p>
+  </section>
+  <section class="wrap card stack" id="shortcut-panel">
+    <button type="button" id="shortcut-toggle" class="btn secondary">iPhone 快捷指令（从 X 一键分享）</button>
+    <div id="shortcut-body" hidden>
+      <p class="small muted">把 X 的分享内容交给这个页面。前缀就是当前网址，传到 GitHub Pages 后不用改。</p>
+      <p id="shortcut-prefix" class="prefix"></p>
+      <button type="button" id="shortcut-copy" class="btn">复制地址前缀</button>
+      <ol class="small">
+        <li>打开「快捷指令」，新建一个，点右上角设置，打开「在共享表单中显示」。</li>
+        <li>添加「URL 编码」，输入选「快捷指令输入」。</li>
+        <li>添加「打开 URL」。地址填上面复制的前缀，后面接编码结果。从 X 的分享面板点这个快捷指令即可。</li>
+      </ol>
+    </div>
   </section>
   <main class="wrap" id="app"></main>
   <script>
@@ -294,6 +314,142 @@ input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2p
     emptySnapshot: emptySnapshot
   }
   root.Shaohou = api
+  if (typeof module !== "undefined" && module.exports) module.exports = api
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+;
+(function (root) {
+  var X_HOSTS = {
+    "x.com": 1,
+    "www.x.com": 1,
+    "twitter.com": 1,
+    "www.twitter.com": 1,
+    "mobile.twitter.com": 1,
+    "t.co": 1,
+    "www.t.co": 1
+  }
+
+  function hostnameOf(url) {
+    try {
+      return new URL(url).hostname.toLowerCase()
+    } catch (error) {
+      return ""
+    }
+  }
+
+  function isXUrl(url) {
+    return Boolean(X_HOSTS[hostnameOf(url)])
+  }
+
+  function xTitle(url) {
+    var match = String(url || "").match(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/\d+/i)
+    if (!match) return ""
+    if (/^(i|intent|share|home|search|explore|messages)$/i.test(match[1])) return ""
+    return "X 帖子 (@" + match[1] + ")"
+  }
+
+  function extractUrl(raw) {
+    var match = String(raw || "").match(/https?:\/\/[^\s<>"'】]+/i)
+    if (!match) return null
+    var rough = match[0].replace(/[)\].,;!?，。、]+$/g, "")
+    var normalized = root.Shaohou.normalizeUrl(rough)
+    if (!normalized) return null
+    var before = String(raw).slice(0, match.index).replace(/\s+/g, " ").trim()
+    var after = String(raw).slice(match.index + match[0].length).replace(/\s+/g, " ").trim()
+    return { normalized: normalized, extra: [before, after].filter(Boolean).join(" ").trim() }
+  }
+
+  function parseShare(input) {
+    var source = input || {}
+    var raw = String(source.save != null && String(source.save).trim() ? source.save : (source.url || "")).trim()
+    if (!raw) return null
+    var found = extractUrl(raw)
+    if (!found) return null
+    var noteParam = String(source.note || "").replace(/\s+/g, " ").trim()
+    var notes = [noteParam, found.extra].filter(Boolean).join("\n").slice(0, 5000)
+    var titleParam = String(source.title || "").replace(/\s+/g, " ").trim()
+    var title = ""
+    var titleFrom = "host"
+    if (titleParam) {
+      title = titleParam
+      titleFrom = "param"
+    } else if (found.extra && found.extra.length <= 80) {
+      title = found.extra
+      titleFrom = "text"
+    } else {
+      var generated = xTitle(found.normalized.url)
+      if (generated) {
+        title = generated
+        titleFrom = "x"
+      } else {
+        title = found.normalized.host
+        titleFrom = "host"
+      }
+    }
+    return {
+      url: found.normalized.url,
+      dedupeKey: found.normalized.dedupeKey,
+      host: found.normalized.host,
+      title: title.slice(0, 180),
+      titleFrom: titleFrom,
+      notes: notes,
+      tags: isXUrl(found.normalized.url) ? ["X"] : []
+    }
+  }
+
+  function shortcutPrefix(origin, pathname) {
+    return String(origin || "") + String(pathname || "/") + "?auto=1&save="
+  }
+
+  function applyShare(items, parsed, now) {
+    var stamp = now || new Date().toISOString()
+    var incoming = root.Shaohou.createItem({
+      url: parsed.url,
+      title: parsed.title,
+      titleSource: parsed.titleFrom === "param" || parsed.titleFrom === "text" ? "manual" : "placeholder",
+      source: "share",
+      now: stamp,
+      snapshot: {
+        status: "skipped",
+        blocks: [],
+        excerpt: String(parsed.notes || "").slice(0, 180),
+        error: "从分享保存。没有抓取网页正文，分享里的文字在笔记里。",
+        notice: ""
+      }
+    })
+    incoming.notes = parsed.notes || ""
+    incoming.tags = (parsed.tags || []).slice()
+    incoming.quotes = []
+    var index = (items || []).findIndex(function (item) { return item.dedupeKey === incoming.dedupeKey })
+    if (index === -1) return { items: [incoming].concat(items || []), duplicate: false, item: incoming }
+    var existing = items[index]
+    var notes = existing.notes || ""
+    if (incoming.notes && notes.indexOf(incoming.notes) === -1) notes = notes ? notes + "\n" + incoming.notes : incoming.notes
+    var tags = (existing.tags || []).slice()
+    incoming.tags.forEach(function (tag) {
+      if (tag && tags.indexOf(tag) === -1) tags.push(tag)
+    })
+    var next = Object.assign({}, existing, {
+      notes: notes.slice(0, 5000),
+      tags: tags.slice(0, 12),
+      updatedAt: stamp,
+      title: existing.titleSource === "manual" ? existing.title : (incoming.title || existing.title),
+      titleSource: existing.titleSource === "manual" ? "manual" : incoming.titleSource
+    })
+    if (incoming.snapshot.excerpt && !(existing.snapshot && existing.snapshot.excerpt)) next.snapshot = Object.assign({}, existing.snapshot, { excerpt: incoming.snapshot.excerpt })
+    var copy = items.slice()
+    copy[index] = next
+    return { items: copy, duplicate: true, item: next }
+  }
+
+  var api = {
+    parseShare: parseShare,
+    applyShare: applyShare,
+    isXUrl: isXUrl,
+    xTitle: xTitle,
+    shortcutPrefix: shortcutPrefix
+  }
+  root.ShaohouShare = api
   if (typeof module !== "undefined" && module.exports) module.exports = api
 })(typeof globalThis !== "undefined" ? globalThis : this);
 
@@ -563,7 +719,8 @@ var state = {
   titleDraft: null,
   notesDraft: null,
   tagDraft: "",
-  saving: false
+  saving: false,
+  highlightId: ""
 }
 var KEYS = { token: "shaohou.githubToken", gist: "shaohou.gistId", items: "shaohou.items", deleted: "shaohou.deletedIds", meta: "shaohou.syncMeta" }
 var syncTimer = null
@@ -654,7 +811,7 @@ async function connectGist() {
 async function syncNow() {
   if (!token() || !gistId()) {
     writeMeta({ phase: "idle", error: "", connected: false })
-    return
+    return { ok: false, connected: false, message: "还没有连接 GitHub Gist。" }
   }
   writeMeta({ phase: "syncing", error: "", gistId: gistId(), connected: true })
   try {
@@ -667,8 +824,11 @@ async function syncNow() {
     await ShaohouSync.pushState(fetch, token(), remote.id, localState())
     writeMeta({ phase: "ok", error: "", lastSyncAt: new Date().toISOString(), gistId: remote.id, connected: true })
     render()
+    return { ok: true }
   } catch (error) {
-    writeMeta({ phase: "error", error: error && error.message ? error.message : "同步失败。本地条目还在。", gistId: gistId(), connected: true })
+    var message = error && error.message ? error.message : "同步失败。本地条目还在。"
+    writeMeta({ phase: "error", error: message, gistId: gistId(), connected: true })
+    return { ok: false, message: message }
   }
 }
 
@@ -745,6 +905,11 @@ function renderList() {
   root.append(searchCard())
   var visible = Shaohou.sortItems(state.items.filter(matches))
   var unread = visible.filter(function (item) { return !item.read })
+  if (state.highlightId) {
+    var pinned = unread.filter(function (item) { return item.id === state.highlightId })
+    var rest = unread.filter(function (item) { return item.id !== state.highlightId })
+    unread = pinned.concat(rest)
+  }
   var read = visible.filter(function (item) { return item.read })
   var heading = el("div", "row")
   heading.append(el("h1", "", "全部条目"), el("p", "small muted", "未读 " + unread.length + " · 已读 " + read.length))
@@ -1038,9 +1203,87 @@ window.addEventListener("hashchange", function () {
   render()
   window.scrollTo(0, 0)
 })
+document.getElementById("shortcut-toggle").addEventListener("click", function () {
+  var body = document.getElementById("shortcut-body")
+  body.hidden = !body.hidden
+})
+document.getElementById("shortcut-copy").addEventListener("click", function () {
+  var text = shortcutPrefix()
+  var done = function () { document.getElementById("shortcut-copy").textContent = "已复制" }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(function () { copyBySelect(text); done() })
+  } else {
+    copyBySelect(text)
+    done()
+  }
+})
+
+function shortcutPrefix() {
+  return ShaohouShare.shortcutPrefix(location.origin, location.pathname)
+}
+
+function copyBySelect(text) {
+  var input = document.createElement("textarea")
+  input.value = text
+  document.body.appendChild(input)
+  input.select()
+  try { document.execCommand("copy") } catch (error) { /* 选中后仍可手动复制 */ }
+  input.remove()
+}
+
+function showShareBanner(kind, text) {
+  var node = document.getElementById("share-banner")
+  if (!node) return
+  node.hidden = false
+  node.className = "banner " + kind
+  node.textContent = text
+}
+
+function clearShareQuery() {
+  history.replaceState(null, "", location.origin + location.pathname + (location.hash || ""))
+}
+
+async function consumeShare() {
+  var params = new URLSearchParams(location.search)
+  if (!params.has("save") && !params.has("url")) return false
+  var parsed = ShaohouShare.parseShare({
+    save: params.get("save") || "",
+    url: params.get("url") || "",
+    title: params.get("title") || "",
+    note: params.get("note") || ""
+  })
+  if (!parsed) {
+    clearShareQuery()
+    showShareBanner("error", "分享里没有可用的网页地址。")
+    render()
+    return true
+  }
+  var saved = ShaohouShare.applyShare(state.items, parsed)
+  state.items = saved.items
+  delete state.deletedIds[saved.item.id]
+  state.highlightId = saved.item.id
+  state.notice = ""
+  saveLocal()
+  clearShareQuery()
+  render()
+  var label = saved.item.title ? "　" + saved.item.title : ""
+  if (!token() || !gistId()) {
+    showShareBanner("local", "已保存到本机，连接 GitHub Token 后将同步" + label)
+    return true
+  }
+  showShareBanner("syncing", "已保存，正在同步到云端…" + label)
+  var result = await syncNow()
+  if (result && result.ok) showShareBanner("ok", "已保存并同步到云端 ✓" + label)
+  else showShareBanner("error", "已保存在本机。同步没成功：" + ((result && result.message) || "请稍后再试") + "。可以点「立即同步」再试。")
+  return true
+}
+
+document.getElementById("shortcut-prefix").textContent = shortcutPrefix()
 loadLocal()
 render()
-if (token() && gistId()) syncNow()
+consumeShare().then(function (handled) {
+  if (!handled && token() && gistId()) syncNow()
+})
 
   </script>
 </body>
